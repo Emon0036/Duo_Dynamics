@@ -2,7 +2,7 @@
 
 ```text
  Browser (Bootstrap + compiled Tailwind + Chart.js)
-   │  authenticated session + CSRF + role/provider scope
+   │  selected demo role + CSRF + role/provider scope
    ▼
  Express routes ──────────────── public /api/health
    │

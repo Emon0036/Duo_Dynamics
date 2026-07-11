@@ -1,28 +1,39 @@
+const crypto = require("crypto");
 const express = require("express");
-const rateLimit = require("express-rate-limit");
 const authService = require("../services/authService");
 const { verifyCsrf } = require("../middleware/csrf");
 
 const router = express.Router();
-const loginLimiter = rateLimit({ windowMs: 15 * 60_000, limit: process.env.NODE_ENV === "test" ? 100 : 10, skipSuccessfulRequests: true, standardHeaders: "draft-7", legacyHeaders: false, message: "Too many unsuccessful sign-in attempts. Try again later." });
 
-router.get("/login", (req, res) => {
-  if (req.user) return res.redirect("/");
-  res.render("login", { title: "Secure demo access", error: null, demoUsers: authService.users });
+function renderEntry(res, { status = 200, error = null, selectedRole = "agent" } = {}) {
+  return res.status(status).render("login", {
+    title: "Choose a demo role",
+    error,
+    selectedRole,
+  });
+}
+
+router.get("/demo", (req, res) => {
+  if (req.user) return res.redirect(req.user.destination);
+  return renderEntry(res);
 });
 
-router.post("/login", loginLimiter, verifyCsrf, async (req, res) => {
-  const user = await authService.authenticate(req.body.email, req.body.password);
-  if (!user) return res.status(401).render("login", { title: "Secure demo access", error: "Email or password is incorrect.", demoUsers: authService.users });
-  const destination = req.session.returnTo || "/";
+router.get("/login", (req, res) => res.redirect("/demo"));
+
+router.post("/demo/role", verifyCsrf, (req, res) => {
+  const selectedRole = String(req.body.role || "");
+  const user = authService.getBySelectedRole(selectedRole);
+  if (!user) return renderEntry(res, { status: 400, error: "Choose one of the available demo roles.", selectedRole: "agent" });
+  const destination = authService.getRoleDestination(selectedRole, req.body.currentPath);
+
   req.session.regenerate((error) => {
-    if (error) return res.status(500).render("login", { title: "Secure demo access", error: "Could not start a secure session.", demoUsers: authService.users });
-    req.session.userId = user.id;
-    req.session.csrfToken = require("crypto").randomBytes(24).toString("hex");
-    res.redirect(destination);
+    if (error) return renderEntry(res, { status: 500, error: "Could not start the demo. Please try again.", selectedRole });
+    req.session.selectedRole = user.demoRole;
+    req.session.csrfToken = crypto.randomBytes(24).toString("hex");
+    return res.redirect(destination);
   });
 });
 
-router.post("/logout", verifyCsrf, (req, res) => req.session.destroy(() => res.redirect("/login")));
+router.post("/demo/exit", verifyCsrf, (req, res) => req.session.destroy(() => res.redirect("/demo")));
 
 module.exports = router;

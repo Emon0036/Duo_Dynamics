@@ -35,6 +35,17 @@ test("detects the injected pattern only inside the configured time window", () =
   fixtures.forEach((transactions) => { const negative = clone(seed); negative.transactions = transactions; assert.equal(analytics.detectRepeatedAmounts(negative).length, 0); });
 });
 
+test("repeated-pattern detection includes non cash-out transaction types", () => {
+  const snapshot = clone(seed);
+  snapshot.transactions = [1, 4, 7, 10].map((minute, index) => ({
+    id: `SM-${index}`, provider: "bkash", type: "send-money", amount: 2500, account: `U-SM-${index}`, minute,
+  }));
+  const patterns = analytics.detectRepeatedAmounts(snapshot);
+  assert.equal(patterns.length, 1);
+  assert.equal(patterns[0].transactionType, "send-money");
+  assert.equal(patterns[0].count, 4);
+});
+
 test("stress activity worsens the known Nagad and shared-cash pressure paths", () => {
   const baseline = analytics.simulate({ demandMultiplier: 1 }); const stressed = analytics.simulate({ demandMultiplier: 2 });
   for (const id of ["shared", "nagad"]) {

@@ -13,7 +13,7 @@
 | Alert evidence and history | evidence cards, linked cases, timestamps and audit trail |
 | Bengali/Banglish/English | Bengali and English alert/AI explanations |
 | Provider-specific escalation and notes | case recipient/boundary/assignment/notes/transitions |
-| Human review and auditability | sessions, named actors, audit events, no automatic action |
+| Human review and auditability | demo-role context, named actors, audit events, no automatic action |
 | Privacy/security/responsible AI | RBAC, CSRF, CSP, HMAC, rate limits, safe prompt/fallback |
 | Demonstration scenarios | hidden provider pressure, shared-cash pressure, feed conflict, coordinated closure |
 | Required artifacts | README plus all files under `docs/` and `sample-data/` |

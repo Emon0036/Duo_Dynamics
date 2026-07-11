@@ -13,7 +13,7 @@ The prompt prohibits invented facts, allegations, guilt, financial commands, and
 ## Privacy and security
 
 - Synthetic identifiers only; CSV labels are transformed with keyed HMAC.
-- No fields collect provider/customer credentials, PINs, OTPs, NIDs, or private financial authentication data. The only password is for the synthetic local workspace identity.
+- Demo entry collects only a selected role. It does not request passwords, provider/customer credentials, PINs, OTPs, NIDs, or private financial authentication data.
 - Provider-scoped RBAC minimizes exposure; database and API keys remain server-side environment variables.
 - CSP, CSRF, secure cookie settings, rate limits, input limits, escaped output, and audit records reduce common web risks.
 

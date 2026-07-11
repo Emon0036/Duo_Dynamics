@@ -5,7 +5,7 @@ const crypto = require("crypto");
 const express = require("express");
 const engine = require("ejs-mate");
 const session = require("express-session");
-const MongoStore = require("connect-mongo");
+const { MongoStore } = require("connect-mongo");
 const helmet = require("helmet");
 const compression = require("compression");
 const rateLimit = require("express-rate-limit");
@@ -44,7 +44,7 @@ app.use(helmet({ contentSecurityPolicy: { directives: {
 app.use(compression());
 app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: true, limit: "100kb" }));
-app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h" }));
+app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h", redirect: false }));
 app.use("/vendor/bootstrap", express.static(path.join(__dirname, "node_modules", "bootstrap", "dist"), { maxAge: "7d", immutable: true }));
 app.use("/vendor/chartjs", express.static(path.join(__dirname, "node_modules", "chart.js", "dist"), { maxAge: "7d", immutable: true }));
 app.use("/vendor/fontawesome", express.static(path.join(__dirname, "node_modules", "@fortawesome", "fontawesome-free"), { maxAge: "7d", immutable: true }));

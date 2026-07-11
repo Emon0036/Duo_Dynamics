@@ -55,29 +55,226 @@
 
   const simulationForm = document.getElementById("simulationForm");
   const demandRange = document.getElementById("demandMultiplier");
-  if (demandRange) demandRange.addEventListener("input", () => { document.getElementById("demandValue").value = `${Number(demandRange.value).toFixed(1)}×`; });
-  if (simulationForm) simulationForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const stateNode = document.getElementById("simState"); const resultsNode = document.getElementById("simulationResults");
-    stateNode.textContent = "Running…"; stateNode.className = "status watch"; resultsNode.replaceChildren(element("p", "muted", "Evaluating bounded synthetic scenario…"));
+  const demandValue = document.getElementById("demandValue");
+  const providerDemandRange = document.getElementById("providerDemandMultiplier");
+  const providerDemandValue = document.getElementById("providerDemandValue");
+  const scenarioFlash = document.getElementById("scenarioFlash");
+  const scenarioSummary = document.getElementById("scenarioSummary");
+  const scenarioBody = document.getElementById("scenarioComparisonBody");
+  const scenarioCoordination = document.getElementById("scenarioCoordination");
+  const scenarioDescription = document.getElementById("scenarioDescription");
+  const scenarioCanvas = document.getElementById("scenarioComparisonChart");
+  let scenarioChart;
+  const signed = (value, suffix = "") => {
+    const number = Number(value) || 0;
+    if (number === 0) return `0${suffix}`;
+    return `${number > 0 ? "+" : ""}${number.toLocaleString()}${suffix}`;
+  };
+  const tableMessage = (className, text) => {
+    const tr = document.createElement("tr");
+    const td = element("td", className, text);
+    td.colSpan = 4;
+    tr.append(td);
+    return tr;
+  };
+  const showScenarioFlash = (message, type = "success") => {
+    if (!scenarioFlash) return;
+    scenarioFlash.hidden = false;
+    scenarioFlash.className = `scenario-flash ${type}`;
+    const icon = type === "error" ? "fa-circle-exclamation" : "fa-circle-check";
+    scenarioFlash.replaceChildren(element("i", `fa-solid ${icon}`), element("span", "", message));
+  };
+  const supportValueLabel = (option) => `${option.supportType === "cash-staging" ? "Cash" : option.rowName} ${money(option.supportValue)}`;
+  const distanceLabel = (value) => Number.isFinite(Number(value)) ? `${Number(value).toFixed(1)} km` : "Distance n/a";
+  const renderOutcome = (outcome) => {
+    const wrapper = element("div", "scenario-outcome");
+    wrapper.append(
+      element("b", "", money(outcome.closingBalance)),
+      element("small", "", `${outcome.runwayLabel} · ${outcome.severity} · ${outcome.confidencePercent}% confidence`),
+    );
+    if (outcome.serviceCapacityPercent < 100 || outcome.unservedDemand > 0) {
+      wrapper.append(element("small", "scenario-review-note", `${outcome.serviceCapacityPercent}% service capacity; ${money(outcome.unservedDemand)} demand may need support`));
+    }
+    if (outcome.requiresReview) wrapper.append(element("small", "scenario-review-note", outcome.fallbackBehavior));
+    return wrapper;
+  };
+  const renderScenarioSummary = (comparison) => {
+    const rows = comparison.rows || [];
+    const worsened = rows.filter((row) => row.changes.direction === "worsened").length;
+    const review = rows.filter((row) => row.scenario.requiresReview).length;
+    const shortages = rows.map((row) => row.scenario.shortageHour).filter((hour) => Number.isFinite(Number(hour))).map(Number);
+    const earliest = shortages.length ? `${Math.min(...shortages)}h` : "Beyond horizon";
+    const cards = [
+      ["Demand change", signed(comparison.inputSummary.demandChangePercent, "%"), comparison.inputSummary.missingProviderName ? `${comparison.inputSummary.missingProviderName} feed missing` : "All feeds retained", "fa-arrow-trend-up"],
+      ["Provider focus", `${Number(comparison.inputSummary.providerDemandMultiplier || 1).toFixed(1)}x`, `${comparison.inputSummary.providerDemandName}; ${comparison.inputSummary.localEventLabel}`, "fa-building-columns"],
+      ["Service capacity", `${comparison.inputSummary.serviceCapacityPercent || 100}%`, comparison.inputSummary.agentAvailabilityLabel || "Normal staffing", "fa-user-clock"],
+      ["Ledgers worsened", `${worsened} / ${rows.length}`, worsened ? "Shorter runway or higher severity" : "No worsening detected", "fa-scale-balanced"],
+      ["Earliest shortage", earliest, `${review} human-reviewable scenario${review === 1 ? "" : "s"}`, "fa-hourglass-half"],
+    ];
+    scenarioSummary.replaceChildren(...cards.map(([label, value, caption, icon]) => {
+      const card = element("div", "scenario-stat-card");
+      card.append(element("i", `fa-solid ${icon} scenario-stat-icon`), element("span", "eyebrow", label), element("strong", "scenario-stat-value", value), element("small", "scenario-stat-caption", caption));
+      return card;
+    }));
+  };
+  const renderScenarioTable = (rows) => {
+    scenarioBody.replaceChildren(...rows.map((row) => {
+      const tr = document.createElement("tr");
+      const ledger = document.createElement("td");
+      const ledgerWrap = element("div", "scenario-table-ledger");
+      ledgerWrap.append(element("b", "", row.name), element("small", "", `Starting balance ${money(row.initialBalance)}`));
+      if (row.stakeholder) ledgerWrap.append(element("small", "scenario-stakeholder-line", `Owner: ${row.stakeholder.accountableOwner}`));
+      ledger.append(ledgerWrap);
+      const baseline = document.createElement("td"); baseline.append(renderOutcome(row.baseline));
+      const scenario = document.createElement("td"); scenario.append(renderOutcome(row.scenario));
+      const change = document.createElement("td");
+      const changeWrap = element("div", "scenario-change");
+      changeWrap.append(
+        element("span", `change-pill ${row.changes.direction}`, row.changes.direction),
+        element("small", "", `${signed(row.changes.closingBalance)} closing · ${signed(row.changes.runwayHours, "h")} runway · ${signed(row.changes.confidencePercentagePoints, " pts")} confidence`),
+      );
+      if (row.changes.unservedDemand > 0 || row.changes.serviceCapacityPercentagePoints < 0) {
+        changeWrap.append(element("small", "scenario-review-note", `${money(row.changes.unservedDemand)} support demand; ${signed(row.changes.serviceCapacityPercentagePoints, " pts")} capacity`));
+      }
+      change.append(changeWrap);
+      tr.append(ledger, baseline, scenario, change);
+      return tr;
+    }));
+  };
+  const renderScenarioCoordination = (comparison) => {
+    if (!scenarioCoordination) return;
+    const rows = comparison.rows || [];
+    const supportOptions = comparison.coordination?.supportOptions || [];
+    const checks = comparison.coordination?.scenarioChecks || [];
+
+    const stakeholderPanel = element("div", "scenario-coordination-card");
+    stakeholderPanel.append(element("span", "eyebrow", "Responsible stakeholder"), element("h3", "", "Owner path"));
+    const stakeholderList = element("div", "scenario-card-list");
+    rows.forEach((row) => {
+      const stakeholder = row.stakeholder || {};
+      const card = element("div", "scenario-owner-card");
+      card.append(
+        element("strong", "", row.name),
+        element("span", "", stakeholder.receiver || "Receiver pending"),
+        element("small", "", `Accountable: ${stakeholder.accountableOwner || "Awaiting owner"}`),
+        element("small", "", stakeholder.decisionBoundary || "Advisory coordination only."),
+      );
+      stakeholderList.append(card);
+    });
+    stakeholderPanel.append(stakeholderList);
+
+    const supportPanel = element("div", "scenario-coordination-card");
+    supportPanel.append(element("span", "eyebrow", "Nearby support discovery"), element("h3", "", "Candidate outlets"));
+    const supportList = element("div", "scenario-card-list");
+    if (supportOptions.length) {
+      supportOptions.forEach((option) => {
+        const card = element("div", "scenario-support-card");
+        const top = element("div", "scenario-support-top");
+        top.append(element("strong", "", option.outletName), element("span", `status ${option.pressure === "high" ? "danger" : option.pressure}`, option.readiness));
+        card.append(
+          top,
+          element("span", "", `${option.area}; ${distanceLabel(option.distanceKm)}`),
+          element("small", "", `${option.rowName}: ${supportValueLabel(option)}`),
+          element("small", "scenario-review-note", option.boundary),
+        );
+        supportList.append(card);
+      });
+    } else {
+      const empty = element("div", "scenario-owner-card");
+      empty.append(element("strong", "", "No candidate outlet"), element("small", "", "Escalate to the responsible stakeholder before assuming support is available."));
+      supportList.append(empty);
+    }
+    supportPanel.append(supportList);
+
+    const checkPanel = element("div", "scenario-coordination-card scenario-check-card");
+    checkPanel.append(element("span", "eyebrow", "Scenario checks"), element("h3", "", "What changed"));
+    const checkList = document.createElement("ul");
+    checkList.className = "scenario-check-list";
+    checks.forEach((check) => checkList.append(element("li", "", check)));
+    checkPanel.append(checkList);
+
+    scenarioCoordination.replaceChildren(stakeholderPanel, supportPanel, checkPanel);
+  };
+  const renderScenarioChart = (comparison) => {
+    if (!scenarioCanvas || !window.Chart) return;
+    const styles = getComputedStyle(document.documentElement);
+    const chartText = styles.getPropertyValue("--muted").trim() || "#78919a";
+    const chartGrid = styles.getPropertyValue("--chart-grid").trim() || "rgba(47,112,139,.12)";
+    const data = {
+      labels: comparison.chartData.labels,
+      datasets: comparison.chartData.datasets.map((dataset) => ({
+        ...dataset,
+        borderRadius: 5,
+        borderSkipped: false,
+        maxBarThickness: 42,
+      })),
+    };
+    if (scenarioChart) {
+      scenarioChart.data = data;
+      scenarioChart.update();
+      return;
+    }
+    scenarioChart = new Chart(scenarioCanvas, {
+      type: "bar",
+      data,
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: "bottom", align: "start", labels: { color: chartText, usePointStyle: true, boxWidth: 8, boxHeight: 8 } },
+          tooltip: { callbacks: { label: (context) => ` ${context.dataset.label}: ${money(context.parsed.y)}` } },
+        },
+        scales: {
+          x: { ticks: { color: chartText }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { color: chartText, callback: (value) => `৳${Math.round(Number(value) / 1000)}k` }, grid: { color: chartGrid }, border: { display: false } },
+        },
+      },
+    });
+  };
+  const setScenarioLoading = () => {
+    document.getElementById("simState").textContent = "Running";
+    document.getElementById("simState").className = "status watch";
+    scenarioSummary.replaceChildren(element("div", "summary-placeholder"), element("div", "summary-placeholder"), element("div", "summary-placeholder"));
+    scenarioBody.replaceChildren(tableMessage("muted", "Evaluating bounded synthetic scenario..."));
+    if (scenarioCoordination) scenarioCoordination.replaceChildren(element("div", "summary-placeholder"), element("div", "summary-placeholder"), element("div", "summary-placeholder"));
+  };
+  const runScenario = async () => {
+    if (!simulationForm || !scenarioSummary || !scenarioBody) return;
+    setScenarioLoading();
+    const submitButton = simulationForm.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
     try {
       const response = await fetch("/api/simulate", { method: "POST", headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken }, body: JSON.stringify(Object.fromEntries(new FormData(simulationForm))) });
-      if (!response.ok) throw new Error("Simulation could not be completed");
-      const payload = await response.json(); resultsNode.replaceChildren();
-      payload.data.forEach((provider) => {
-        const row = element("div", "sim-row"); const summary = element("div"); summary.append(element("strong", "", provider.name), element("span", "", provider.shortageHour ? `Possible shortage in about ${provider.shortageHour}h` : "No shortage within 6h"));
-        if (provider.fallback) summary.append(element("small", "", provider.fallback));
-        const confidence = element("div", "sim-confidence"); confidence.append(element("b", "", `${Math.round(provider.confidence * 100)}%`), element("span", "", "confidence"));
-        const chart = element("div", "sim-chart");
-        const bars = element("div", "spark-bars"); bars.setAttribute("role", "img"); bars.setAttribute("aria-label", `${provider.name} projected balances: ${provider.projection.map(money).join(", ")}`);
-        const scale = Math.max(provider.balance, ...provider.projection, 1);
-        provider.projection.forEach((value, index) => { const bar = element("i"); bar.style.height = `${Math.min(52, Math.max(value === 0 ? 2 : 4, value / scale * 52))}px`; bar.title = `Hour ${index + 1}: ${money(value)}`; bar.setAttribute("aria-label", `Hour ${index + 1}: ${money(value)}`); bars.append(bar); });
-        const endpoints = element("span", "sim-endpoints", `Now ${money(provider.balance)}  →  +6h ${money(provider.projection.at(-1))}`);
-        chart.append(bars, endpoints); row.append(summary, confidence, chart); resultsNode.append(row);
-      });
-      stateNode.textContent = "Complete"; stateNode.className = "status resolved";
-    } catch (error) { stateNode.textContent = "Safe fallback"; stateNode.className = "status escalated"; resultsNode.replaceChildren(element("p", "text-danger", `${error.message}. No state was changed.`)); }
-  });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Scenario comparison could not be completed");
+      const comparison = payload.comparison;
+      scenarioDescription.textContent = comparison.inputSummary.description;
+      renderScenarioSummary(comparison);
+      renderScenarioTable(comparison.rows);
+      renderScenarioChart(comparison);
+      renderScenarioCoordination(comparison);
+      showScenarioFlash(comparison.coordination?.flashMessage || "Scenario comparison complete. No state was changed.");
+      document.getElementById("simState").textContent = "Complete";
+      document.getElementById("simState").className = "status resolved";
+    } catch (error) {
+      document.getElementById("simState").textContent = "Safe fallback";
+      document.getElementById("simState").className = "status escalated";
+      scenarioSummary.replaceChildren(element("p", "text-danger", `${error.message}. No state was changed.`));
+      scenarioBody.replaceChildren(tableMessage("text-danger", "Scenario comparison unavailable. No state was changed."));
+      if (scenarioCoordination) scenarioCoordination.replaceChildren(element("p", "text-danger", "Coordination discovery unavailable. No state was changed."));
+      showScenarioFlash(`${error.message}. No state was changed.`, "error");
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
+  };
+  if (demandRange && demandValue) demandRange.addEventListener("input", () => { demandValue.value = `${Number(demandRange.value).toFixed(1)}×`; });
+  if (simulationForm) {
+    simulationForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      runScenario();
+    });
+    runScenario();
+  }
 
   document.querySelectorAll(".ai-explain").forEach((button) => button.addEventListener("click", async () => {
     const output = document.getElementById(`ai-${button.dataset.alertId}`); output.hidden = false; output.replaceChildren(element("p", "muted", "Creating an evidence-grounded bilingual briefing…")); button.disabled = true;

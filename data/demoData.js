@@ -21,14 +21,14 @@ const cashOutDemand = {
 };
 
 const transactions = [
-  { id: "TX-901", provider: "nagad", amount: 9850, account: "U-7F2A", minute: 4, type: "cash-out", source: "synthetic" },
-  { id: "TX-902", provider: "nagad", amount: 9900, account: "U-93BC", minute: 7, type: "cash-out", source: "synthetic" },
-  { id: "TX-903", provider: "nagad", amount: 9850, account: "U-7F2A", minute: 10, type: "cash-out", source: "synthetic" },
-  { id: "TX-904", provider: "nagad", amount: 9900, account: "U-41DE", minute: 13, type: "cash-out", source: "synthetic" },
-  { id: "TX-905", provider: "nagad", amount: 9850, account: "U-93BC", minute: 16, type: "cash-out", source: "synthetic" },
-  { id: "TX-906", provider: "bkash", amount: 5200, account: "U-1C33", minute: 18, type: "cash-out", source: "synthetic" },
-  { id: "TX-907", provider: "rocket", amount: 4300, account: "U-8E10", minute: 21, type: "cash-out", source: "synthetic" },
-  { id: "TX-908", provider: "bkash", amount: 2400, account: "U-6D22", minute: 26, type: "cash-in", source: "synthetic" },
+  { id: "TX-901", provider: "nagad", amount: 9850, account: "U-7F2A", minute: 4, type: "cash-out", source: "synthetic", dataRole: "current", importId: "seed-current" },
+  { id: "TX-902", provider: "nagad", amount: 9900, account: "U-93BC", minute: 7, type: "cash-out", source: "synthetic", dataRole: "current", importId: "seed-current" },
+  { id: "TX-903", provider: "nagad", amount: 9850, account: "U-7F2A", minute: 10, type: "cash-out", source: "synthetic", dataRole: "current", importId: "seed-current" },
+  { id: "TX-904", provider: "nagad", amount: 9900, account: "U-41DE", minute: 13, type: "cash-out", source: "synthetic", dataRole: "current", importId: "seed-current" },
+  { id: "TX-905", provider: "nagad", amount: 9850, account: "U-93BC", minute: 16, type: "cash-out", source: "synthetic", dataRole: "current", importId: "seed-current" },
+  { id: "TX-906", provider: "bkash", amount: 5200, account: "U-1C33", minute: 18, type: "cash-out", source: "synthetic", dataRole: "current", importId: "seed-current" },
+  { id: "TX-907", provider: "rocket", amount: 4300, account: "U-8E10", minute: 21, type: "cash-out", source: "synthetic", dataRole: "current", importId: "seed-current" },
+  { id: "TX-908", provider: "bkash", amount: 2400, account: "U-6D22", minute: 26, type: "cash-in", source: "synthetic", dataRole: "current", importId: "seed-current" },
 ];
 
 const state = {
@@ -37,6 +37,9 @@ const state = {
   cashInDemand,
   cashOutDemand,
   transactions,
+  baselineTransactions: [],
+  datasetImports: [],
+  baselines: [],
   networkOutlets: [
     { id: "SA-1024", name: "Zindabazar Super Agent", area: "Sylhet Central", sharedCash: 245000, totalEmoney: 378500, providerBalances: { bkash: 184000, nagad: 68000, rocket: 126500 }, pressure: "high", coordinates: [24.8949, 91.8687] },
     { id: "SA-1078", name: "Ambarkhana Agent Hub", area: "Sylhet North", sharedCash: 318000, totalEmoney: 492000, providerBalances: { bkash: 216000, nagad: 147000, rocket: 129000 }, pressure: "healthy", coordinates: [24.9075, 91.8671] },
@@ -48,10 +51,11 @@ const state = {
       id: "CASE-2407", alertId: "ALT-NAGAD-01", provider: "nagad", severity: "high", status: "acknowledged",
       recipient: "Nagad Sylhet Operations", owner: "Farhana Islam · Territory Officer", ownerId: "usr-ops",
       nextStep: "Verify outlet demand and coordinate approved provider-specific support.",
-      createdAt: "2026-07-11T03:35:00.000Z", acknowledgedAt: "2026-07-11T03:42:00.000Z", escalatedAt: null, resolvedAt: null,
+      createdAt: "2026-07-11T03:35:00.000Z", receivedAt: "2026-07-11T03:35:00.000Z", assignedAt: "2026-07-11T03:39:00.000Z", acknowledgedAt: "2026-07-11T03:42:00.000Z", firstNoteAt: "2026-07-11T03:44:00.000Z", escalatedAt: null, resolvedAt: null,
       notes: [{ id: "NOTE-1", at: "2026-07-11T03:44:00.000Z", actor: "Farhana Islam", text: "Agent callback started; awaiting demand confirmation." }],
       history: [
         { at: "2026-07-11T03:35:00.000Z", actor: "Analytics engine", action: "Alert routed to Nagad operations" },
+        { at: "2026-07-11T03:39:00.000Z", actor: "Tanvir Ahmed", action: "Case assigned to Farhana Islam" },
         { at: "2026-07-11T03:42:00.000Z", actor: "Farhana Islam", action: "Case acknowledged; agent callback initiated" },
       ],
     },

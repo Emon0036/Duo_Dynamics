@@ -6,7 +6,7 @@ One shop holds one physical cash reserve but three separate e-money ledgers. A h
 
 ## 2. Our answer: Nirapod Ops (35s)
 
-Show Overview. It unifies visibility without merging authority: Nagad approaches pressure near hour 4 while shared physical cash approaches pressure near hour 6. The four demo users are the multi-provider agent, provider operations officer, risk reviewer, and management.
+Show the role entry screen, choose Agent, and open Overview. It unifies visibility without merging authority: Nagad approaches pressure near hour 4 while shared physical cash approaches pressure near hour 6. The four demo roles are Agent, Operations Team, Risk Reviewer, and Management.
 
 ## 3. Explainable analytics (55s)
 
@@ -18,7 +18,7 @@ Generate a bilingual briefing. Deterministic code owns the signal and severity; 
 
 ## 5. Coordination to closure (55s)
 
-Sign in as operations. Create/acknowledge/escalate a case, assign Farhana, add a note, then resolve it. Show recipient, next step, milestones, provider boundary, and attributed audit trail.
+Switch to Operations Team. Create a case, assign Farhana, acknowledge it, add a note, escalate, then resolve it. Show recipient, next step, milestones, provider boundary, and attributed audit trail.
 
 ## 6. Engineering and responsibility (45s)
 
