@@ -1,0 +1,19 @@
+<% if(currentUser){ %><nav class="navbar navbar-expand-xl fixed-top app-nav" aria-label="Main navigation">
+  <div class="container-fluid px-lg-4">
+    <a class="navbar-brand brand" href="/" aria-label="Nirapod Ops home"><span class="brand-mark"><i class="fa-solid fa-wave-square" aria-hidden="true"></i></span><span>Nirapod <b>Ops</b></span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-controls="navMenu" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="navMenu">
+      <div class="navbar-nav mx-auto nav-pills-custom">
+        <a class="nav-link <%= path === '/' ? 'active' : '' %>" href="/"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Overview</span></a>
+        <a class="nav-link <%= path === '/alerts' ? 'active' : '' %>" href="/alerts"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>Alerts</span></a>
+        <a class="nav-link <%= path === '/cases' ? 'active' : '' %>" href="/cases"><i class="fa-solid fa-briefcase" aria-hidden="true"></i><span>Cases</span></a>
+        <a class="nav-link <%= path === '/network' ? 'active' : '' %>" href="/network"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i><span>Network</span></a>
+        <% if(['agent','operations','management'].includes(currentUser.role)){ %><a class="nav-link <%= path === '/data' ? 'active' : '' %>" href="/data"><i class="fa-solid fa-database" aria-hidden="true"></i><span>Data feeds</span></a><% } %>
+        <a class="nav-link <%= path === '/simulation' ? 'active' : '' %>" href="/simulation"><i class="fa-solid fa-flask" aria-hidden="true"></i><span>Scenario lab</span></a>
+        <a class="nav-link <%= path === '/methodology' ? 'active' : '' %>" href="/methodology"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Trust center</span></a>
+      </div>
+      <div class="d-flex align-items-center gap-3 nav-meta"><span class="live-dot"></span><span class="role-label"><%= currentUser.role %></span><span class="avatar" title="<%= currentUser.name %>"><%= currentUser.initials %></span><form action="/logout" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="logout-button" aria-label="Sign out"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i></button></form></div>
+    </div>
+  </div>
+</nav>
+<% } %>
